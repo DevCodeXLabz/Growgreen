@@ -34,15 +34,22 @@ class MainActivity : FragmentActivity() {
         android.util.Log.d("GROWGREEN_DEBUG", "ON_CREATE_STARTED")
         enableEdgeToEdge()
         
-        val securityManager = SecurityManager(this)
-        val appPreferences = AppPreferences(this)
+        val securityManager = try { SecurityManager(this) } catch (e: Exception) { null }
+        val appPreferences = try { AppPreferences(this) } catch (e: Exception) { null }
         
         setContent {
+            if (securityManager == null || appPreferences == null) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text("Erro de Segurança: Hardware inacessível. Reinicie o dispositivo.", color = Color.Red, modifier = Modifier.padding(32.dp))
+                }
+                return@setContent
+            }
+            
             var neurofriendlyMode by remember { mutableStateOf(false) }
             var isAuthenticated by remember { mutableStateOf(false) }
             var isShadowMode by remember { mutableStateOf(false) }
             var authError by remember { mutableStateOf<String?>(null) }
-            var showDisclaimer by remember { mutableStateOf(!appPreferences.hasSeenDisclaimer) }
+            var showDisclaimer by remember { mutableStateOf(!appPreferences!!.hasSeenDisclaimer) }
             
             // Detector de agitação por 1 segundo
             val shakeDetector = remember { 

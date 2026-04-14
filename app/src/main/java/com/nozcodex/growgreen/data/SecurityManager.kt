@@ -16,7 +16,19 @@ class SecurityManager(private val context: Context) {
     private val ANDROID_KEYSTORE = "AndroidKeyStore"
 
     init {
-        generateKeyIfNeeded()
+        try {
+            generateKeyIfNeeded()
+        } catch (e: Exception) {
+            android.util.Log.e("SecurityManager", "Falha catastrófica no Keystore. Tentando reset...", e)
+            try {
+                val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
+                keyStore.load(null)
+                keyStore.deleteEntry(KEY_ALIAS)
+                generateKeyIfNeeded()
+            } catch (e2: Exception) {
+                android.util.Log.e("SecurityManager", "Hardware de segurança inacessível.", e2)
+            }
+        }
     }
 
     private fun generateKeyIfNeeded() {
@@ -30,7 +42,7 @@ class SecurityManager(private val context: Context) {
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setRandomizedEncryptionRequired(false) // Permite consistência na derivação se necessário
+                .setRandomizedEncryptionRequired(false)
                 .build()
             keyGenerator.init(spec)
             keyGenerator.generateKey()
