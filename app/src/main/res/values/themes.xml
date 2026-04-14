@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.Growgreen" parent="android:Theme.Material.NoActionBar" />
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Stylized 5-leaf Cannabis Leaf (Neon Mint) -->
+    <path
+        android:fillColor="#00FFC2"
+        android:pathData="M54,24 C55.5,35 56.5,45 54,76 C51.5,45 52.5,35 54,24 Z M54,56 C65,45 75,40 82,46 C75,55 65,58 54,56 Z M54,56 C43,45 33,40 26,46 C33,55 43,58 54,56 Z M54,65 C65,65 75,70 78,80 C65,82 60,75 54,65 Z M54,65 C43,65 33,70 30,80 C43,82 48,75 54,65 Z" />
+
+    <!-- IoT/AI Circuitry detail in Charcoal for depth -->
+    <path
+        android:strokeColor="#121212"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:pathData="M54,45 L54,70 M54,56 L70,48 M54,56 L38,48 M54,65 L68,72 M54,65 L40,72" />
+
+    <!-- AI Node Points at leaf extremities -->
+    <path
+        android:fillColor="#00FFC2"
+        android:pathData="M53,22h2v2h-2z M81,44h2v2h-2z M25,44h2v2h-2z M77,79h2v2h-2z M29,79h2v2h-2z" />
+</vector>
