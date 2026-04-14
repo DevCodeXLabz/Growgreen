@@ -28,5 +28,6 @@ data class PlantEntity(
     val effectRating: Int? = null, // 1-5
     val harvestNotes: String? = null,
     val flowerWeeks: Int? = 8, // Tempo estimado de floração da strain
-    val isAuto: Boolean = false // Se é automática ou fotoperíodo
+    val isAuto: Boolean = false, // Se é automática ou fotoperíodo
+    val coverImagePath: String? = null // Caminho para a imagem de capa (no cofre)
 )

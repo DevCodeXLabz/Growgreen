@@ -13,7 +13,9 @@ sealed class Screen(val route: String) {
     object SeedBank : Screen("seed_bank")
     object Inventory : Screen("inventory")
     object LegalHub : Screen("legal_hub")
-    object Vault : Screen("vault")
+    object Vault : Screen("vault?picking={picking}") {
+        fun createRoute(picking: Boolean = false) = "vault?picking=$picking"
+    }
     object SetupSimulator : Screen("setup_simulator")
     object PlantDetail : Screen("plant_detail/{plantId}") {
         fun createRoute(plantId: Long) = "plant_detail/$plantId"

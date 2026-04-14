@@ -39,6 +39,9 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        jniLibs {
+            useLegacyPackaging = false
+        }
     }
     
     androidResources {
@@ -88,6 +91,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.material)
     implementation(libs.sqlcipher)
+    implementation(libs.androidx.security.crypto)
     implementation(libs.androidx.biometric)
     
     // LiteRT (New TensorFlow Lite)

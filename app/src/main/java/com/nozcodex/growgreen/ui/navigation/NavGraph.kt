@@ -24,7 +24,6 @@ fun GrowGreenNavGraph(
         navController = navController,
         startDestination = Screen.Splash.route
     ) {
-        // ... previous routes ...
         composable(Screen.Splash.route) {
             SplashScreen(onTimeout = {
                 navController.navigate(Screen.Onboarding.route) {
@@ -46,10 +45,12 @@ fun GrowGreenNavGraph(
         composable(Screen.Dashboard.route) {
             val plantViewModel: PlantViewModel = viewModel(factory = viewModelFactory)
             val envViewModel: EnvironmentViewModel = viewModel(factory = viewModelFactory)
+            val logViewModel: LogViewModel = viewModel(factory = viewModelFactory)
             
             DashboardScreen(
                 plantViewModel = plantViewModel,
                 envViewModel = envViewModel,
+                logViewModel = logViewModel,
                 neurofriendlyMode = neurofriendlyMode,
                 onNeuroToggle = onNeuroToggle,
                 onNavigateToCalculators = { navController.navigate(Screen.Calculators.route) },
@@ -64,57 +65,43 @@ fun GrowGreenNavGraph(
                 onNavigateToSetupSimulator = { navController.navigate(Screen.SetupSimulator.route) }
             )
         }
-        composable(Screen.SetupSimulator.route) {
-            SetupSimulatorScreen(onBack = { navController.popBackStack() })
-        }
-        composable(Screen.LegalHub.route) {
-            LegalHubScreen(onBack = { navController.popBackStack() })
-        }
-        composable(Screen.Vault.route) {
-            VaultScreen(onBack = { navController.popBackStack() })
+        composable(Screen.SetupSimulator.route) { SetupSimulatorScreen(onBack = { navController.popBackStack() }) }
+        composable(Screen.LegalHub.route) { LegalHubScreen(onBack = { navController.popBackStack() }) }
+        composable(
+            route = Screen.Vault.route,
+            arguments = listOf(navArgument("picking") { type = NavType.BoolType; defaultValue = false })
+        ) { backStackEntry ->
+            val picking = backStackEntry.arguments?.getBoolean("picking") ?: false
+            VaultScreen(
+                onBack = { navController.popBackStack() },
+                onImageSelected = if (picking) { file ->
+                    navController.previousBackStackEntry?.savedStateHandle?.set("selected_image_path", file.absolutePath)
+                    navController.popBackStack()
+                } else null
+            )
         }
         composable(Screen.Environments.route) {
             val envViewModel: EnvironmentViewModel = viewModel(factory = viewModelFactory)
-            EnvironmentsScreen(
-                viewModel = envViewModel,
-                onNavigateBack = { navController.popBackStack() }
-            )
+            EnvironmentsScreen(viewModel = envViewModel, onNavigateBack = { navController.popBackStack() })
         }
         composable(Screen.SeedBank.route) {
             val seedViewModel: SeedViewModel = viewModel(factory = viewModelFactory)
-            SeedBankScreen(
-                viewModel = seedViewModel,
-                onNavigateBack = { navController.popBackStack() }
-            )
+            SeedBankScreen(viewModel = seedViewModel, onNavigateBack = { navController.popBackStack() })
         }
         composable(Screen.Inventory.route) {
             val inventoryViewModel: InventoryViewModel = viewModel(factory = viewModelFactory)
-            InventoryScreen(
-                viewModel = inventoryViewModel,
-                onNavigateBack = { navController.popBackStack() }
-            )
+            InventoryScreen(viewModel = inventoryViewModel, onNavigateBack = { navController.popBackStack() })
         }
-        composable(Screen.Calculators.route) {
-            CalculatorsScreen(onBack = { navController.popBackStack() })
-        }
-        composable(Screen.Scanner.route) {
-            ScannerScreen(onClose = { navController.popBackStack() })
-        }
+        composable(Screen.Calculators.route) { CalculatorsScreen(onBack = { navController.popBackStack() }) }
+        composable(Screen.Scanner.route) { ScannerScreen(onClose = { navController.popBackStack() }) }
         composable(Screen.IotHub.route) {
             val envViewModel: EnvironmentViewModel = viewModel(factory = viewModelFactory)
-            IotHubScreen(
-                onBack = { navController.popBackStack() },
-                envViewModel = envViewModel
-            )
+            IotHubScreen(onBack = { navController.popBackStack() }, envViewModel = envViewModel)
         }
         composable(Screen.Dossier.route) {
             val logViewModel: LogViewModel = viewModel(factory = viewModelFactory)
             val plantViewModel: PlantViewModel = viewModel(factory = viewModelFactory)
-            DossierScreen(
-                logViewModel = logViewModel,
-                plantViewModel = plantViewModel,
-                onBack = { navController.popBackStack() }
-            )
+            DossierScreen(logViewModel = logViewModel, plantViewModel = plantViewModel, onBack = { navController.popBackStack() })
         }
         composable(
             route = Screen.PlantDetail.route,
@@ -123,14 +110,15 @@ fun GrowGreenNavGraph(
             val plantId = backStackEntry.arguments?.getLong("plantId") ?: 0L
             val plantViewModel: PlantViewModel = viewModel(factory = viewModelFactory)
             val logViewModel: LogViewModel = viewModel(factory = viewModelFactory)
-            
             PlantDetailScreen(
                 plantId = plantId,
                 plantViewModel = plantViewModel,
                 logViewModel = logViewModel,
+                navController = navController,
                 onBack = { navController.popBackStack() },
                 onNavigateToScanner = { navController.navigate(Screen.Scanner.route) },
                 onNavigateToDossier = { navController.navigate(Screen.Dossier.route) },
+                onNavigateToVault = { picking -> navController.navigate(Screen.Vault.createRoute(picking)) },
                 neurofriendlyMode = neurofriendlyMode
             )
         }

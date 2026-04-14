@@ -6,7 +6,7 @@ O GrowGreen evoluiu de um simples diário para uma **Plataforma de Engenharia de
 ## 2. Cronograma de Implementação (Fases)
 
 ### Fase 1: Engajamento & Emoção (EM ANDAMENTO)
-- [x] **Mascote "Cannabinha"**: Integração no Dashboard.
+- [x] **Mascote "Canbinha"**: Integração no Dashboard.
 - [x] **Shadow Mode (Funcional)**: Bloco de notas totalmente operacional para segurança jurídica.
 - [ ] **IA Sabor e Efeito**: Sistema de feedback pós-colheita (Aroma, Efeito, Sabor).
 

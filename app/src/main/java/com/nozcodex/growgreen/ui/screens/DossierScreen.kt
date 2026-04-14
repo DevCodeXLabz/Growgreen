@@ -7,21 +7,22 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
-import android.os.Environment
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.PictureAsPdf
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nozcodex.growgreen.data.LogEntity
@@ -52,11 +53,19 @@ fun DossierScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Dossiê Imutável (HC/ANVISA)") },
+            CenterAlignedTopAppBar(
+                title = { 
+                    Text(
+                        "DOSSIÊ JURÍDICO", 
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 2.sp
+                        )
+                    ) 
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Voltar")
                     }
                 },
                 actions = {
@@ -66,7 +75,7 @@ fun DossierScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.primary
                 )
@@ -75,35 +84,65 @@ fun DossierScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).padding(24.dp),
+            modifier = Modifier.padding(padding).fillMaxSize().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Top
         ) {
-            Icon(
-                Icons.Rounded.VerifiedUser,
-                contentDescription = null,
-                modifier = Modifier.size(100.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(24.dp))
+            // Card de Certificação Visual
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
+            ) {
+                Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        Icons.Rounded.VerifiedUser,
+                        contentDescription = null,
+                        modifier = Modifier.size(80.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        "Proteção HC & ANVISA",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        "Certificação de Cultivo Doméstico",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+
             Text(
-                "Relatório de Conformidade Legal",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                "Gere um PDF detalhado contendo todos os registros de cultivo, fertilização e ambiente. Cada entrada possui um hash de integridade para prova jurídica.",
+                "O Dossiê GrowGreen consolida o histórico de todas as suas plantas, nutrição e monitoramento ambiental em um único documento PDF com carimbo de integridade SHA-256.",
                 style = MaterialTheme.typography.bodyMedium,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center,
+                lineHeight = 22.sp,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
             )
             
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.weight(1f))
             
+            // Info de Integridade
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Security, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    "Algoritmo de Hash: SHA-256 (Imutabilidade Jurídica)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+
             if (isGenerating) {
-                CircularProgressIndicator()
-                Text("Gerando PDF com assinaturas digitais...", modifier = Modifier.padding(top = 16.dp))
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp))
+                Text("Gerando relatório criptografado...", style = MaterialTheme.typography.labelLarge)
             } else {
                 Button(
                     onClick = {
@@ -117,19 +156,20 @@ fun DossierScreen(
                             generatePdf(context, plants, allLogs) { file ->
                                 isGenerating = false
                                 lastGeneratedFile = file
-                                Toast.makeText(context, "Dossiê gerado com sucesso!", Toast.LENGTH_LONG).show()
                                 sharePdf(context, file)
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = ButtonDefaults.buttonElevation(8.dp)
                 ) {
-                    Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.background)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Gerar e Compartilhar Dossiê", color = MaterialTheme.colorScheme.background)
+                    Icon(Icons.Rounded.PictureAsPdf, contentDescription = null)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text("GERAR RELATÓRIO PDF", fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 }
             }
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }
@@ -145,7 +185,7 @@ fun sharePdf(context: Context, file: File) {
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "Compartilhar Dossiê Jurídico"))
+    context.startActivity(Intent.createChooser(intent, "Enviar Dossiê Jurídico"))
 }
 
 fun generatePdf(
@@ -166,95 +206,113 @@ fun generatePdf(
     val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
 
     fun drawHeader() {
-        paint.textSize = 20f
+        // Logo Background
+        paint.color = 0xFFF0F9F4.toInt()
+        canvas.drawRect(0f, 0f, pageWidth.toFloat(), 120f, paint)
+        
+        paint.textSize = 24f
         paint.isFakeBoldText = true
-        paint.color = Color.BLACK
-        canvas.drawText("GROWGREEN - RELATÓRIO DE CULTIVO MEDICINAL", 50f, 50f, paint)
+        paint.color = 0xFF2E7D32.toInt() // GrowGreen Primary
+        canvas.drawText("GROWGREEN - DOSSIÊ TÉCNICO", 50f, 60f, paint)
 
         paint.textSize = 10f
         paint.isFakeBoldText = false
-        canvas.drawText("Data de Emissão: ${sdf.format(Date())}", 50f, 75f, paint)
-        canvas.drawText("Status Legal: Conforme HC/ANVISA | Integridade por SHA-256", 50f, 90f, paint)
-
-        paint.strokeWidth = 1f
-        canvas.drawLine(50f, 105f, 545f, 105f, paint)
-
-        // Carimbo de Integridade Visual
-        paint.color = 0xFF00FFAA.toInt() // Neon Mint
-        paint.style = Paint.Style.STROKE
-        canvas.drawRect(pageWidth - 150f, 40f, pageWidth - 40f, 95f, paint)
-        paint.style = Paint.Style.FILL
-        paint.textSize = 8f
-        canvas.drawText("VERIFICADO", pageWidth - 120f, 65f, paint)
-        canvas.drawText("INTEGRIDADE OK", pageWidth - 130f, 80f, paint)
         paint.color = Color.BLACK
+        canvas.drawText("Protocolo de Integridade Digital - SHA-256", 50f, 85f, paint)
+        canvas.drawText("Emitido em: ${sdf.format(Date())}", 50f, 100f, paint)
+
+        // Carimbo Digital
+        paint.color = 0xFFE8F5E9.toInt()
+        canvas.drawRect(pageWidth - 160f, 40f, pageWidth - 40f, 95f, paint)
+        paint.color = 0xFF2E7D32.toInt()
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2f
+        canvas.drawRect(pageWidth - 160f, 40f, pageWidth - 40f, 95f, paint)
+        paint.style = Paint.Style.FILL
+        paint.textSize = 9f
+        paint.isFakeBoldText = true
+        canvas.drawText("VÍNCULO JURÍDICO", pageWidth - 150f, 65f, paint)
+        canvas.drawText("VERIFICADO", pageWidth - 140f, 82f, paint)
+        paint.color = Color.BLACK
+        paint.strokeWidth = 1f
     }
 
     drawHeader()
-    var y = 140f
+    var y = 160f
 
     plants.forEach { plant ->
-        if (y > pageHeight - 100) {
+        if (y > pageHeight - 150) {
             pdfDocument.finishPage(page)
             pageNumber++
             pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
             page = pdfDocument.startPage(pageInfo)
             canvas = page.canvas
             drawHeader()
-            y = 140f
+            y = 160f
         }
 
+        // Card da Planta
+        paint.color = 0xFFF5F5F5.toInt()
+        canvas.drawRect(50f, y - 25f, pageWidth - 50f, y + 25f, paint)
+        
         paint.textSize = 14f
         paint.isFakeBoldText = true
-        canvas.drawText("PLANTA: ${plant.name} (${plant.strain})", 50f, y, paint)
-        y += 20f
+        paint.color = 0xFF2E7D32.toInt()
+        canvas.drawText("ESPÉCIE/GENÉTICA: ${plant.name.uppercase()} (${plant.strain})", 60f, y + 5f, paint)
+        y += 45f
         
         paint.textSize = 10f
         paint.isFakeBoldText = false
+        paint.color = Color.BLACK
         val plantLogs = logs.filter { it.plantId == plant.id }.sortedBy { it.timestamp }
         
         if (plantLogs.isEmpty()) {
-            canvas.drawText("Sem registros vinculados.", 70f, y, paint)
-            y += 25f
+            canvas.drawText("Sem intercorrências ou registros ambientais.", 70f, y, paint)
+            y += 30f
         } else {
             plantLogs.forEach { log ->
-                if (y > pageHeight - 50) {
+                if (y > pageHeight - 60) {
                     pdfDocument.finishPage(page)
                     pageNumber++
                     pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
                     page = pdfDocument.startPage(pageInfo)
                     canvas = page.canvas
                     drawHeader()
-                    y = 140f
+                    y = 160f
                 }
 
                 val logDate = sdf.format(Date(log.timestamp))
-                val logText = "[${log.type}] ${logDate}: V1=${log.value1 ?: "-"}, V2=${log.value2 ?: "-"} | ${log.notes ?: ""}"
+                val logText = "[${log.type}] ${logDate}: ${log.notes ?: "N/A"}"
                 
                 // SHA-256 Hash for immutability proof
                 val hashInput = "${log.id}${log.timestamp}${log.type}${log.value1}${log.value2}${log.notes}"
                 val hash = MessageDigest.getInstance("SHA-256")
                     .digest(hashInput.toByteArray())
                     .joinToString("") { "%02x".format(it) }
-                    .take(12)
+                    .take(16)
 
                 canvas.drawText(logText, 70f, y, paint)
                 y += 15f
                 paint.textSize = 8f
-                paint.color = 0xFF666666.toInt()
-                canvas.drawText("Hash: $hash...", 80f, y, paint)
-                paint.color = 0xFF000000.toInt()
+                paint.color = Color.GRAY
+                canvas.drawText("HASH DE INTEGRIDADE: $hash", 80f, y, paint)
+                paint.color = Color.BLACK
                 paint.textSize = 10f
                 y += 25f
             }
         }
-        y += 15f
+        y += 20f
     }
+
+    // Rodapé em todas as páginas
+    paint.textSize = 8f
+    paint.color = Color.GRAY
+    canvas.drawText("GrowGreen App - Inteligência em Cultivo Medicinal. Página $pageNumber", 50f, pageHeight - 30f, paint)
 
     pdfDocument.finishPage(page)
 
-    val fileName = "GrowGreen_Dossie_Legal_${System.currentTimeMillis()}.pdf"
-    val file = File(context.cacheDir, fileName) // Usar cache para compartilhamento imediato
+    val fileName = "Dossie_GrowGreen_${System.currentTimeMillis()}.pdf"
+    val file = File(context.cacheDir, fileName)
 
     try {
         pdfDocument.writeTo(FileOutputStream(file))

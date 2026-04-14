@@ -10,6 +10,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -28,47 +29,45 @@ private val DarkForestColorScheme = darkColorScheme(
     onSurface = NeonMint
 )
 
+// Esquema de Cores Neurofriendly: Baixo contraste, cores pastel, calma visual.
 private val NeurofriendlyColorScheme = darkColorScheme(
-    primary = SoftNeonMint,
-    secondary = MintVariant,
-    tertiary = DarkForestGreen,
-    background = SoftCharcoal,
-    surface = SoftCharcoal,
-    onPrimary = SoftCharcoal,
-    onSecondary = SoftCharcoal,
-    onTertiary = SoftNeonMint,
-    onBackground = SoftNeonMint,
-    onSurface = SoftNeonMint
+    primary = NeuroPrimary,
+    secondary = NeuroSecondary,
+    tertiary = Color(0xFF454749),
+    background = NeuroBackground,
+    surface = NeuroSurface,
+    onPrimary = Color(0xFF1B3728),
+    onSecondary = Color(0xFF2C3132),
+    onTertiary = NeuroPrimary,
+    onBackground = NeuroText,
+    onSurface = NeuroText,
+    outline = Color(0xFF44474E)
 )
 
 @Composable
 fun GrowGreenTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
     dynamicColor: Boolean = false,
     neurofriendlyMode: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
         neurofriendlyMode -> NeurofriendlyColorScheme
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
         else -> DarkForestColorScheme
     }
+    
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
         }
     }
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = Typography, // Poderíamos ter um TypographyNeurofriendly aqui
         content = content
     )
 }

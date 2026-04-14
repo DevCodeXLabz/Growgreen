@@ -13,27 +13,39 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nozcodex.growgreen.data.EnvironmentEntity
 import com.nozcodex.growgreen.data.PlantEntity
-import com.nozcodex.growgreen.ui.components.CannabinhaMascot
-import com.nozcodex.growgreen.ui.components.CannabinhaState
+import com.nozcodex.growgreen.ui.components.CanbinhaMascot
+import com.nozcodex.growgreen.ai.CanbinhaAnalyzer
 import com.nozcodex.growgreen.ui.viewmodels.EnvironmentViewModel
 import com.nozcodex.growgreen.ui.viewmodels.PlantViewModel
+import com.nozcodex.growgreen.ui.viewmodels.LogViewModel
 import com.nozcodex.growgreen.utils.HarvestPredictor
 import java.util.Date
 import java.util.concurrent.TimeUnit
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import java.io.File
+
+import androidx.compose.animation.core.*
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     plantViewModel: PlantViewModel,
     envViewModel: EnvironmentViewModel,
+    logViewModel: LogViewModel,
     neurofriendlyMode: Boolean,
     onNeuroToggle: (Boolean) -> Unit,
     onNavigateToCalculators: () -> Unit,
@@ -51,43 +63,28 @@ fun DashboardScreen(
     val environments by envViewModel.allEnvironments.collectAsStateWithLifecycle()
     var showAddPlantDialog by remember { mutableStateOf(false) }
 
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { com.nozcodex.growgreen.data.AppPreferences(context) }
-    var showDisclaimer by remember { mutableStateOf(!prefs.hasSeenDisclaimer) }
+    // Efeito de Gradiente Animado para o Título (NEON)
+    val infiniteTransition = rememberInfiniteTransition(label = "titleGradient")
+    val offset by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 2000f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(6000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "offset"
+    )
 
-    if (showDisclaimer) {
-        AlertDialog(
-            onDismissRequest = { /* Forçar aceite */ },
-            title = { 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Gavel, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Missão e Ética")
-                }
-            },
-            text = {
-                Column {
-                    Text(
-                        "O GrowGreen é uma ferramenta de gestão medicinal e redução de danos.",
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        "Muitos pacientes com Epilepsia, Dor Crônica e Ansiedade dependem deste cuidado.\n\n" +
-                        "Ao utilizar, você declara estar ciente de que o cultivo deve respeitar a finalidade medicinal e a legislação local.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { 
-                    showDisclaimer = false 
-                    prefs.hasSeenDisclaimer = true
-                }) { Text("CONCORDO E ENTENDO") }
-            },
-            shape = RoundedCornerShape(24.dp)
-        )
-    }
+    val neonBrush = Brush.linearGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.primary,
+            Color(0xFF00FFFF), // Cyan neon
+            MaterialTheme.colorScheme.primary,
+            Color(0xFF00FFCC)  // Mint neon
+        ),
+        start = Offset(offset, 0f),
+        end = Offset(offset + 300f, 300f)
+    )
 
     if (showAddPlantDialog) {
         AddPlantDialog(
@@ -104,20 +101,27 @@ fun DashboardScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Text(
-                        "GROWGREEN",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 2.sp
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            "GROWGREEN",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 6.sp
+                            ),
+                            modifier = Modifier
+                                .graphicsLayer(alpha = 0.99f)
+                                .drawWithCache {
+                                    onDrawWithContent {
+                                        drawContent()
+                                        drawRect(neonBrush, blendMode = BlendMode.SrcAtop)
+                                    }
+                                }
                         )
-                    )
+                    }
                 },
                 actions = {
                     IconButton(onClick = onNavigateToIotHub) {
                         Icon(Icons.Rounded.Router, contentDescription = "IoT Hub", tint = MaterialTheme.colorScheme.primary)
-                    }
-                    IconButton(onClick = onNavigateToCalculators) {
-                        Icon(Icons.Rounded.Calculate, contentDescription = "Calculators", tint = MaterialTheme.colorScheme.primary)
                     }
                     IconButton(onClick = { onNeuroToggle(!neurofriendlyMode) }) {
                         Icon(
@@ -138,21 +142,10 @@ fun DashboardScreen(
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.primary,
                 actions = {
-                    IconButton(onClick = onNavigateToSeedBank) {
-                        Icon(Icons.Rounded.Grain, contentDescription = "Seed Bank")
-                    }
-                    IconButton(onClick = onNavigateToInventory) {
-                        Icon(Icons.Rounded.Inventory, contentDescription = "Inventário")
-                    }
-                    IconButton(onClick = onNavigateToDossier) {
-                        Icon(Icons.Rounded.Description, contentDescription = "Dossier")
-                    }
-                    IconButton(onClick = onNavigateToVault) {
-                        Icon(Icons.Rounded.Lock, contentDescription = "Vault")
-                    }
-                    IconButton(onClick = onNavigateToLegalHub) {
-                        Icon(Icons.Rounded.Gavel, contentDescription = "Legal")
-                    }
+                    IconButton(onClick = onNavigateToSeedBank) { Icon(Icons.Rounded.Grain, contentDescription = "Seed Bank") }
+                    IconButton(onClick = onNavigateToInventory) { Icon(Icons.Rounded.Inventory, contentDescription = "Inventário") }
+                    IconButton(onClick = onNavigateToDossier) { Icon(Icons.Rounded.Description, contentDescription = "Dossier") }
+                    IconButton(onClick = onNavigateToVault) { Icon(Icons.Rounded.Lock, contentDescription = "Vault") }
                 },
                 floatingActionButton = {
                     FloatingActionButton(
@@ -175,127 +168,45 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onNavigateToEnvironments() },
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                val firstEnv = environments.firstOrNull()
+                val firstPlant = plants.firstOrNull()
+                val recentLogs by if (firstPlant != null) {
+                    logViewModel.getLogsForPlant(firstPlant.id).collectAsStateWithLifecycle(emptyList())
+                } else {
+                    remember { mutableStateOf(emptyList<com.nozcodex.growgreen.data.LogEntity>()) }
+                }
+
+                val diagnostics = if (firstPlant != null && firstEnv != null) {
+                    CanbinhaAnalyzer.analyze(firstPlant, recentLogs, firstEnv.currentTemp?.toDouble() ?: 25.0, firstEnv.currentHum?.toDouble() ?: 50.0)
+                } else emptyList()
+
+                Column(
+                    modifier = Modifier.fillMaxWidth().clickable { onNavigateToEnvironments() }
                 ) {
-                    val firstEnv = environments.firstOrNull()
-                    val mascotState = if (firstEnv == null) CannabinhaState.STRESSED else CannabinhaState.HEALTHY
-                    
                     if (!neurofriendlyMode) {
-                        CannabinhaMascot(state = mascotState)
+                        CanbinhaMascot(diagnostics = diagnostics)
                     }
                     EnvironmentalSummary(firstEnv, neurofriendlyMode)
                 }
             }
             
             item {
-                // Banner Principal do Simulador (DESTAQUE ESTRATÉGICO)
-                Card(
+                ElevatedCard(
                     onClick = onNavigateToSetupSimulator,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    shape = RoundedCornerShape(20.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "Configure seu Setup Ideal",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                "Simule seu espaço, escolha as melhores luzes e fertilizantes com nossos parceiros.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                            )
-                        }
-                        Icon(
-                            Icons.Rounded.RocketLaunch,
-                            contentDescription = null,
-                            modifier = Modifier.size(40.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-            
-            item {
-                Card(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                    onClick = onNavigateToLegalHub
+                    colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                    shape = RoundedCornerShape(28.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            "Guia de Legalidade",
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                        Text(
-                            "Aprenda como regularizar seu cultivo e ter acesso a auxílio jurídico e médico.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
-                        )
+                    Row(modifier = Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Setup Simulator", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+                            Text("Simule seu laboratório medicinal com parceiros.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                        }
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
             
-            item {
-                Text(
-                    "Suas Plantas",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-            }
-
-            // Ciclo Infinito Alert
-            item {
-                val floweringPlant = plants.find { it.stage.lowercase().contains("flora") }
-                if (floweringPlant != null) {
-                    val days = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - floweringPlant.plantingDate).toInt()
-                    val currentWeek = (days / 7).coerceAtLeast(1)
-                    val daysToGerminate = com.nozcodex.growgreen.utils.GrowCalculators.daysUntilNextGermination(
-                        floweringPlant.stage,
-                        currentWeek,
-                        floweringPlant.flowerWeeks ?: 8
-                    )
-                    
-                    if (daysToGerminate <= 7 && daysToGerminate >= 0) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Loop, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Text("Ciclo Infinito: Hora de Germinar!", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
-                                    Text(
-                                        if (daysToGerminate == 0) "Sua colheita está próxima. Inicie o novo ciclo HOJE para não ficar sem remédio!"
-                                        else "Faltam $daysToGerminate dias para iniciar a nova germinação e manter sua produção perpétua.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onErrorContainer
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
             items(plants) { plant ->
                 PlantCard(plant, neurofriendlyMode, onClick = { onNavigateToPlant(plant.id) })
             }
@@ -305,15 +216,8 @@ fun DashboardScreen(
 
 @Composable
 fun EnvironmentalSummary(environment: EnvironmentEntity?, neurofriendlyMode: Boolean) {
-    val cardColor = if (neurofriendlyMode) {
-        MaterialTheme.colorScheme.surface
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
-    }
-    
-    val border = if (neurofriendlyMode) {
-        androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-    } else null
+    val cardColor = if (neurofriendlyMode) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+    val border = if (neurofriendlyMode) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -322,9 +226,7 @@ fun EnvironmentalSummary(environment: EnvironmentEntity?, neurofriendlyMode: Boo
         border = border
     ) {
         Row(
-            modifier = Modifier
-                .padding(if (neurofriendlyMode) 24.dp else 20.dp)
-                .fillMaxWidth(),
+            modifier = Modifier.padding(if (neurofriendlyMode) 24.dp else 20.dp).fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             val temp = environment?.currentTemp?.let { "%.1f°C".format(it) } ?: "--°C"
@@ -341,22 +243,9 @@ fun EnvironmentalSummary(environment: EnvironmentEntity?, neurofriendlyMode: Boo
 @Composable
 fun EnvItem(icon: ImageVector, label: String, value: String, neurofriendlyMode: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(
-            icon, 
-            contentDescription = null, 
-            tint = MaterialTheme.colorScheme.primary, 
-            modifier = Modifier.size(if (neurofriendlyMode) 32.dp else 24.dp)
-        )
-        Text(
-            value, 
-            style = if (neurofriendlyMode) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium, 
-            fontWeight = FontWeight.ExtraBold
-        )
-        Text(
-            label, 
-            style = if (neurofriendlyMode) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall, 
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (neurofriendlyMode) 1f else 0.6f)
-        )
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(if (neurofriendlyMode) 32.dp else 24.dp))
+        Text(value, style = if (neurofriendlyMode) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+        Text(label, style = if (neurofriendlyMode) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (neurofriendlyMode) 1f else 0.6f))
     }
 }
 
@@ -366,91 +255,33 @@ fun PlantCard(plant: PlantEntity, neurofriendlyMode: Boolean, onClick: () -> Uni
     val progress = HarvestPredictor.calculateProgress(plant)
     val daysToHarvest = HarvestPredictor.daysRemaining(plant)
     
-    val cardColor = if (neurofriendlyMode) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface
-
     ElevatedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = if (neurofriendlyMode) MaterialTheme.shapes.medium else MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.elevatedCardColors(containerColor = cardColor),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (neurofriendlyMode) 0.dp else 4.dp)
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(32.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .padding(if (neurofriendlyMode) 20.dp else 16.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.padding(20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (!neurofriendlyMode) {
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Rounded.LocalFlorist,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(40.dp)
-                    )
+                if (plant.coverImagePath != null) {
+                    AsyncImage(model = File(plant.coverImagePath), contentDescription = null, modifier = Modifier.size(100.dp).clip(RoundedCornerShape(24.dp)), contentScale = ContentScale.Crop)
+                } else {
+                    Box(modifier = Modifier.size(100.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Spa, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(50.dp))
+                    }
                 }
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(20.dp))
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    plant.name,
-                    style = if (neurofriendlyMode) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    "${plant.strain} • ${plant.stage}",
-                    style = if (neurofriendlyMode) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = if (neurofriendlyMode) FontWeight.Bold else FontWeight.Normal
-                )
-                
+                Text(plant.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp)
+                Text("${plant.strain} • ${plant.stage}", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(12.dp))
+                LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
                 Spacer(modifier = Modifier.height(8.dp))
-                
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Rounded.Schedule,
-                        contentDescription = null,
-                        modifier = Modifier.size(if (neurofriendlyMode) 20.dp else 14.dp),
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (neurofriendlyMode) 1f else 0.6f)
-                    )
-                    Text(
-                        " $days dias | Faltam $daysToHarvest dias",
-                        style = if (neurofriendlyMode) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (neurofriendlyMode) 1f else 0.6f),
-                        fontWeight = if (neurofriendlyMode) FontWeight.Bold else FontWeight.Normal
-                    )
-                }
-            }
-            
-            if (neurofriendlyMode) {
-                Text(
-                    "${progress.toInt()}%",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            } else {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(
-                        progress = { progress / 100f },
-                        modifier = Modifier.size(32.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        strokeWidth = 3.dp
-                    )
-                    Text(
-                        "${progress.toInt()}%",
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+                    Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    Text(" $days d | Faltam $daysToHarvest d", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                 }
             }
         }
@@ -476,43 +307,25 @@ fun AddPlantDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nome da Planta") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = strain, onValueChange = { strain = it }, label = { Text("Strain / Genética") }, modifier = Modifier.fillMaxWidth())
-                
-                Text("Ambiente / GrowBox", style = MaterialTheme.typography.labelMedium)
                 Box {
                     OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(environments.find { it.id == selectedEnvId }?.name ?: "Selecionar Ambiente")
                     }
                     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         environments.forEach { env ->
-                            DropdownMenuItem(
-                                text = { Text(env.name) },
-                                onClick = {
-                                    selectedEnvId = env.id
-                                    expanded = false
-                                }
-                            )
+                            DropdownMenuItem(text = { Text(env.name) }, onClick = { selectedEnvId = env.id; expanded = false })
                         }
                     }
                 }
-
-                Text("Estágio Atual", style = MaterialTheme.typography.labelMedium)
                 val stages = listOf("Seedling", "Vegetativo", "Floração", "Secagem")
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     stages.forEach { s ->
-                        FilterChip(
-                            selected = stage == s,
-                            onClick = { stage = s },
-                            label = { Text(s, fontSize = 10.sp) }
-                        )
+                        FilterChip(selected = stage == s, onClick = { stage = s }, label = { Text(s, fontSize = 10.sp) })
                     }
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name, strain, stage, selectedEnvId) }) { Text("ADICIONAR") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("CANCELAR") }
-        }
+        confirmButton = { TextButton(onClick = { onConfirm(name, strain, stage, selectedEnvId) }) { Text("ADICIONAR") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCELAR") } }
     )
 }

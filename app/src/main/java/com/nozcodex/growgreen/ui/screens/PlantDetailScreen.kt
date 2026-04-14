@@ -30,6 +30,10 @@ import com.nozcodex.growgreen.data.PlantEntity
 import com.nozcodex.growgreen.ui.viewmodels.LogViewModel
 import com.nozcodex.growgreen.ui.viewmodels.PlantViewModel
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavController
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeUnit
@@ -40,14 +44,30 @@ fun PlantDetailScreen(
     plantId: Long,
     plantViewModel: PlantViewModel,
     logViewModel: LogViewModel,
+    navController: androidx.navigation.NavController,
     onBack: () -> Unit,
     onNavigateToScanner: () -> Unit,
     onNavigateToDossier: () -> Unit,
+    onNavigateToVault: (Boolean) -> Unit,
     neurofriendlyMode: Boolean
 ) {
     val plants by plantViewModel.allPlants.collectAsStateWithLifecycle()
     val plant = plants.find { it.id == plantId }
     val logs by logViewModel.getLogsForPlant(plantId).collectAsStateWithLifecycle(initialValue = emptyList())
+    
+    val selectedImagePath = navController.currentBackStackEntry
+        ?.savedStateHandle
+        ?.getStateFlow<String?>("selected_image_path", null)
+        ?.collectAsStateWithLifecycle()
+
+    LaunchedEffect(selectedImagePath?.value) {
+        selectedImagePath?.value?.let { path ->
+            plant?.let {
+                plantViewModel.updatePlant(it.copy(coverImagePath = path))
+                navController.currentBackStackEntry?.savedStateHandle?.remove<String>("selected_image_path")
+            }
+        }
+    }
 
     var showAddLogDialog by remember { mutableStateOf(false) }
     var showTimelapse by remember { mutableStateOf(false) }
@@ -121,7 +141,7 @@ fun PlantDetailScreen(
                         Text("Ver Timelapse")
                     }
                 }
-                PlantGallery()
+                PlantGallery(onAddPhoto = { onNavigateToVault(true) }, coverImagePath = plant.coverImagePath)
             }
             
             item {
@@ -333,20 +353,36 @@ fun EmptyLogState() {
 }
 
 @Composable
-fun PlantGallery() {
-    val images = listOf(
-        "https://images.unsplash.com/photo-1591857177580-dc82b9ac4e1e?auto=format&fit=crop&w=300",
-        "https://images.unsplash.com/photo-1603909223429-69bb7101f420?auto=format&fit=crop&w=300",
-        "https://images.unsplash.com/photo-1536630596251-b01c332541c8?auto=format&fit=crop&w=300"
-    )
+fun PlantGallery(onAddPhoto: () -> Unit, coverImagePath: String?) {
+    val context = LocalContext.current
+    val vaultDir = File(context.filesDir, "vault")
+    val images = remember(vaultDir) { 
+        vaultDir.listFiles()?.filter { it.extension == "jpg" }?.sortedByDescending { it.lastModified() }?.take(5) ?: emptyList()
+    }
 
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        items(images) { imageUrl ->
+        if (coverImagePath != null) {
+            item {
+                AsyncImage(
+                    model = File(coverImagePath),
+                    contentDescription = "Cover",
+                    modifier = Modifier
+                        .size(100.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+                        .padding(2.dp)
+                        .clip(RoundedCornerShape(6.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
+
+        items(images) { file ->
             AsyncImage(
-                model = imageUrl,
+                model = file,
                 contentDescription = null,
                 modifier = Modifier
                     .size(100.dp)
@@ -361,6 +397,7 @@ fun PlantGallery() {
                     .size(100.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable { onAddPhoto() }
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {

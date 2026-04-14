@@ -1,6 +1,7 @@
 package com.nozcodex.growgreen.data
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -9,8 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import net.sqlcipher.database.SupportFactory
+import java.io.File
 
-@Database(entities = [PlantEntity::class, LogEntity::class, EnvironmentEntity::class, SeedEntity::class, InventoryEntity::class, ShadowNoteEntity::class, StrainEntity::class], version = 9, exportSchema = false)
+@Database(entities = [PlantEntity::class, LogEntity::class, EnvironmentEntity::class, SeedEntity::class, InventoryEntity::class, ShadowNoteEntity::class, StrainEntity::class], version = 13, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun plantDao(): PlantDao
     abstract fun logDao(): LogDao
@@ -26,27 +28,36 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun getDatabase(context: Context, passphrase: ByteArray): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                val factory = SupportFactory(passphrase)
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "growgreen_secure_db"
-                )
-                    .openHelperFactory(factory)
-                    .fallbackToDestructiveMigration(true)
-                    .addCallback(object : Callback() {
-                        override fun onCreate(db: SupportSQLiteDatabase) {
-                            super.onCreate(db)
-                            val dao = INSTANCE?.strainDao()
-                            GlobalScope.launch(Dispatchers.IO) {
-                                dao?.insertAll(StrainInitializer.defaultStrains)
-                            }
-                        }
-                    })
-                    .build()
-                INSTANCE = instance
-                instance
+                try {
+                    buildDatabase(context, passphrase)
+                } catch (e: Exception) {
+                    Log.e("AppDatabase", "Falha ao abrir banco. Tentando recriar...", e)
+                    context.getDatabasePath("growgreen_secure_db").delete()
+                    buildDatabase(context, passphrase)
+                }
             }
+        }
+
+        private fun buildDatabase(context: Context, passphrase: ByteArray): AppDatabase {
+            val factory = SupportFactory(passphrase)
+            val instance = Room.databaseBuilder(
+                context.applicationContext,
+                AppDatabase::class.java,
+                "growgreen_secure_db"
+            )
+                .openHelperFactory(factory)
+                .fallbackToDestructiveMigration(true)
+                .addCallback(object : Callback() {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        super.onCreate(db)
+                        GlobalScope.launch(Dispatchers.IO) {
+                            INSTANCE?.strainDao()?.insertAll(StrainInitializer.defaultStrains)
+                        }
+                    }
+                })
+                .build()
+            INSTANCE = instance
+            return instance
         }
     }
 }

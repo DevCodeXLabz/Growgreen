@@ -25,18 +25,28 @@ class ShakeDetector(
         sensorManager.unregisterListener(this)
     }
 
+    private var shakeStartTime = 0L
+
     override fun onSensorChanged(event: SensorEvent?) {
         val x = event?.values?.get(0) ?: 0f
         val y = event?.values?.get(1) ?: 0f
         val z = event?.values?.get(2) ?: 0f
 
         val acceleration = Math.sqrt((x * x + y * y + z * z).toDouble()) - SensorManager.GRAVITY_EARTH
-        if (acceleration > 12) { // Sensibilidade do sacolejo
+        
+        // Threshold para detectar movimento vigoroso
+        if (acceleration > 13) { 
             val currentTime = System.currentTimeMillis()
-            if (currentTime - lastShakeTime > 1000) {
-                lastShakeTime = currentTime
+            
+            if (shakeStartTime == 0L) {
+                shakeStartTime = currentTime
+            } else if (currentTime - shakeStartTime > 1500) { // Agitar por 1,5 segundos
+                shakeStartTime = 0L // Reseta para a próxima
                 onShake()
             }
+        } else {
+            // Se parar de agitar, reseta o tempo de início
+            shakeStartTime = 0L
         }
     }
 

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
@@ -11,6 +12,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,7 +33,15 @@ fun InventoryScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("INVENTÁRIO", fontWeight = FontWeight.Bold) },
+                title = { 
+                    Text(
+                        "INVENTÁRIO TÉCNICO", 
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 2.sp
+                        )
+                    ) 
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Voltar")
@@ -43,24 +54,43 @@ fun InventoryScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            ExtendedFloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = MaterialTheme.colorScheme.primary
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Add Item")
-            }
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                icon = { Icon(Icons.Rounded.Add, "Adicionar") },
+                text = { Text("Novo Insumo") }
+            )
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(items) { inventoryItem ->
-                InventoryCard(inventoryItem)
+        Column(modifier = Modifier.padding(padding)) {
+            // Stats Header
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                InventoryStatCard("Itens", items.size.toString(), Modifier.weight(1f))
+                InventoryStatCard("Alertas", items.count { it.currentAmount <= it.minThreshold }.toString(), Modifier.weight(1f), isAlert = true)
+            }
+
+            if (items.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Rounded.Category, contentDescription = null, modifier = Modifier.size(64.dp), tint = Color.Gray)
+                        Text("Nenhum fertilizante ou insumo cadastrado.", color = Color.Gray)
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(items) { inventoryItem ->
+                        InventoryCardEnhanced(inventoryItem)
+                    }
+                }
             }
         }
     }
@@ -77,35 +107,64 @@ fun InventoryScreen(
 }
 
 @Composable
-fun InventoryCard(item: InventoryEntity) {
-    val isLow = item.currentAmount <= item.minThreshold
+fun InventoryStatCard(label: String, value: String, modifier: Modifier, isAlert: Boolean = false) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        shape = MaterialTheme.shapes.large
+            containerColor = if (isAlert && value != "0") MaterialTheme.colorScheme.errorContainer 
+                             else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                value, 
+                style = MaterialTheme.typography.titleLarge, 
+                fontWeight = FontWeight.Bold,
+                color = if (isAlert && value != "0") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            )
+            Text(label, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+fun InventoryCardEnhanced(item: InventoryEntity) {
+    val isLow = item.currentAmount <= item.minThreshold
+    
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = if (isLow) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.1f) 
+                             else MaterialTheme.colorScheme.surface
+        )
     ) {
         Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
+            modifier = Modifier.padding(16.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val categoryIcon = when(item.category) {
+                "Fertilizante" -> Icons.Rounded.Opacity
+                "Substrato" -> Icons.Rounded.Landslide
+                "Defensivo" -> Icons.Rounded.Shield
+                else -> Icons.Rounded.Inventory2
+            }
+
             Box(
                 modifier = Modifier
-                    .size(50.dp)
+                    .size(52.dp)
                     .background(
                         if (isLow) MaterialTheme.colorScheme.error.copy(alpha = 0.1f)
                         else MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                        MaterialTheme.shapes.medium
+                        RoundedCornerShape(12.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Rounded.Inventory,
+                    categoryIcon,
                     contentDescription = null,
-                    tint = if (isLow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    tint = if (isLow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
                 )
             }
 
@@ -114,18 +173,30 @@ fun InventoryCard(item: InventoryEntity) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(item.itemName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(item.category, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                
+                if (isLow) {
+                    Text(
+                        "REPOR IMEDIATAMENTE", 
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     "${item.currentAmount}${item.unit}",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Black,
                     color = if (isLow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
-                if (isLow) {
-                    Text("ESTOQUE BAIXO", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                }
+                LinearProgressIndicator(
+                    progress = { (item.currentAmount / (item.minThreshold * 5)).coerceIn(0f, 1f) },
+                    modifier = Modifier.width(60.dp).height(4.dp),
+                    color = if (isLow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    trackColor = Color.LightGray.copy(alpha = 0.3f),
+                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
             }
         }
     }
@@ -144,36 +215,87 @@ fun AddInventoryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Novo Insumo") },
+        title = { Text("Novo Insumo Estratégico", fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Item") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = amount, onValueChange = { amount = it }, label = { Text("Quantidade") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = unit, onValueChange = { unit = it }, label = { Text("Unidade (ml, g, L)") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = threshold, onValueChange = { threshold = it }, label = { Text("Aviso de Estoque Baixo") }, modifier = Modifier.fillMaxWidth())
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nome do Produto") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = amount, onValueChange = { amount = it }, label = { Text("Qtd") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(value = unit, onValueChange = { unit = it }, label = { Text("Unidade") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+                }
+                OutlinedTextField(value = threshold, onValueChange = { threshold = it }, label = { Text("Aviso Crítico em:") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
                 
-                Text("Categoria", style = MaterialTheme.typography.labelMedium)
-                val cats = listOf("Fertilizante", "Substrato", "Defensivo")
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Categoria", style = MaterialTheme.typography.labelLarge)
+                val cats = listOf("Fertilizante", "Substrato", "Defensivo", "Outros")
+                FlowRow(mainAxisSpacing = 4.dp, crossAxisSpacing = 4.dp) {
                     cats.forEach { c ->
-                        FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c, fontSize = 10.sp) })
+                        FilterChip(
+                            selected = category == c, 
+                            onClick = { category = c }, 
+                            label = { Text(c) },
+                            shape = RoundedCornerShape(8.dp)
+                        )
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                onConfirm(
-                    name,
-                    category,
-                    amount.toFloatOrNull() ?: 0f,
-                    unit,
-                    threshold.toFloatOrNull() ?: 0f
-                )
-            }) { Text("SALVAR") }
+            Button(
+                onClick = {
+                    onConfirm(
+                        name,
+                        category,
+                        amount.toFloatOrNull() ?: 0f,
+                        unit,
+                        threshold.toFloatOrNull() ?: 0f
+                    )
+                },
+                shape = RoundedCornerShape(12.dp)
+            ) { Text("CADASTRAR") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("CANCELAR") }
         }
     )
+}
+
+@Composable
+fun FlowRow(
+    mainAxisSpacing: androidx.compose.ui.unit.Dp,
+    crossAxisSpacing: androidx.compose.ui.unit.Dp,
+    content: @Composable () -> Unit
+) {
+    androidx.compose.ui.layout.Layout(content) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints) }
+        val layoutWidth = constraints.maxWidth
+        val lines = mutableListOf<List<androidx.compose.ui.layout.Placeable>>()
+        var currentLine = mutableListOf<androidx.compose.ui.layout.Placeable>()
+        var currentLineWidth = 0
+
+        placeables.forEach { placeable ->
+            if (currentLineWidth + placeable.width + mainAxisSpacing.roundToPx() > layoutWidth) {
+                lines.add(currentLine)
+                currentLine = mutableListOf()
+                currentLineWidth = 0
+            }
+            currentLine.add(placeable)
+            currentLineWidth += placeable.width + mainAxisSpacing.roundToPx()
+        }
+        lines.add(currentLine)
+
+        val layoutHeight = lines.sumOf { line -> line.maxOf { it.height } + crossAxisSpacing.roundToPx() }
+
+        layout(layoutWidth, layoutHeight) {
+            var y = 0
+            lines.forEach { line ->
+                var x = 0
+                val lineHeight = line.maxOf { it.height }
+                line.forEach { placeable ->
+                    placeable.placeRelative(x, y)
+                    x += placeable.width + mainAxisSpacing.roundToPx()
+                }
+                y += lineHeight + crossAxisSpacing.roundToPx()
+            }
+        }
+    }
 }
