@@ -37,8 +37,8 @@ object CanbinhaAnalyzer {
         // 2. Análise de pH (Baseado no último log de rega ou PH)
         val lastWatering = recentLogs.firstOrNull { it.type == LogType.WATERING || it.type == LogType.PH_LEVEL }
         lastWatering?.let { log ->
-            val ph = log.value1 ?: 0.0 // O pH é salvo no value1
-            if (ph > 0) {
+            val ph = try { log.value1 ?: 0.0 } catch (e: Exception) { 0.0 }
+            if (ph > 0.0) {
                 when {
                     ph < 5.5 -> diagnostics.add(Diagnostic("pH Ácido", "Risco de bloqueio de Cálcio e Magnésio. Tente elevar para 6.0 - 6.5.", Severity.WARNING))
                     ph > 7.0 -> diagnostics.add(Diagnostic("pH Alcalino", "Risco de bloqueio de Ferro e Manganês. Tente baixar para 6.2 - 6.5.", Severity.WARNING))
